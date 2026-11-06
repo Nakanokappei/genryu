@@ -103,6 +103,75 @@ it('fails without a scene, and draws only a scheduled original', function () {
     expect(makeImage($unscheduled)->status)->toBe('failed')->and($unscheduled->refresh()->image_path)->toBeNull();
 });
 
+/** A scene answer followed by the given image answers, in order. */
+function fakeDrawings(mixed ...$drawings): void
+{
+    Http::fake([
+        'api.openai.com/v1/responses' => Http::response([
+            'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode(['scene' => 'Hands drop a ballot into a box.', 'palette' => 'plum, sage, sand and charcoal'])]]]],
+            'usage' => ['input_tokens' => 2000, 'output_tokens' => 100],
+        ]),
+        'api.openai.com/v1/images/generations' => Http::sequence($drawings),
+    ]);
+}
+
+/** The image model's answer when its safety system refuses a prompt. */
+function refusedDrawing(): mixed
+{
+    return Http::response(['error' => ['message' => 'Your request was rejected by the safety system.', 'code' => 'moderation_blocked']], 400);
+}
+
+// A refused scene is kept, another drawing is queued, and the next scene is written knowing what was refused.
+it('writes another scene when the safety system refuses one', function () {
+    fakeDrawings(refusedDrawing(), Http::response(['data' => [['b64_json' => base64_encode('JPEG')]], 'usage' => ['input_tokens' => 300, 'output_tokens' => 1500]]));
+    $article = scheduledArticle();
+
+    $refused = makeImage($article);
+
+    expect($refused->status)->toBe('refused')
+        ->and($refused->scene)->toBe('Hands drop a ballot into a box.')
+        ->and($refused->image_prompt)->toContain('Hands drop a ballot into a box.')
+        ->and($refused->status_message)->toBe(__('The safety system of the image model refused this scene.'));
+    Queue::assertPushed(MakeImage::class, 2);
+    expect($article->images()->where('status', 'making')->count())->toBe(1);
+
+    $retry = $article->images()->where('status', 'making')->sole();
+    (new MakeImage($retry))->handle(app(ProposeScene::class), app(DrawImage::class));
+
+    expect($retry->refresh()->status)->toBe('made')->and($article->refresh()->image_path)->toBe($retry->path);
+    Queue::assertPushed(MakeImage::class, 2);
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/responses')
+        && str_contains($request['input'][3]['content'], 'refused')
+        && str_contains($request['input'][3]['content'], 'Hands drop a ballot into a box.'));
+});
+
+// The third refusal of an article ends the retries; a later day or a person may still try.
+it('stops writing scenes after three refusals', function () {
+    fakeDrawings(refusedDrawing(), refusedDrawing(), refusedDrawing());
+    $article = scheduledArticle();
+
+    makeImage($article);
+    foreach ([2, 3] as $attempt) {
+        $next = $article->images()->where('status', 'making')->sole();
+        (new MakeImage($next))->handle(app(ProposeScene::class), app(DrawImage::class));
+    }
+
+    expect($article->images()->where('status', 'refused')->count())->toBe(3)
+        ->and($article->images()->where('status', 'making')->count())->toBe(0)
+        ->and($article->refresh()->image_path)->toBeNull();
+    Queue::assertPushed(MakeImage::class, 3);
+});
+
+// Any other error of the image model is a failure: the scene stays on the row, and nothing is queued again.
+it('keeps the scene of a drawing that failed otherwise, without trying again', function () {
+    fakeDrawings(Http::response(['error' => ['message' => 'Invalid size.', 'code' => 'invalid_value']], 400));
+
+    $image = makeImage(scheduledArticle());
+
+    expect($image->status)->toBe('failed')->and($image->scene)->toBe('Hands drop a ballot into a box.');
+    Queue::assertPushed(MakeImage::class, 1);
+});
+
 // The policy, both models and the styles of the bands live on the images screen; the button draws what has no image for its hour.
 it('keeps the image settings on the images screen and queues the drawings', function () {
     $waiting = scheduledArticle();

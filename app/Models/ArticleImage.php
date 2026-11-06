@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One drawing of an article's トップ画像: the scene, the image prompt, the
  * time and band it was drawn for, and the file. Status making / made /
- * failed (UI 作成中 / 作成済み / 失敗).
+ * refused / failed (UI 作成中 / 作成済み / 拒否 / 失敗).
  */
 class ArticleImage extends Model
 {

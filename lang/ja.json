@@ -329,6 +329,8 @@
     "Not published in this language.": "この言語では公開しません。",
     "Images": "画像",
     "making": "作成中",
+    "refused": "拒否",
+    "The safety system of the image model refused this scene.": "画像モデルの安全システムがこの場面を拒否しました。",
     "made": "作成済み",
     "Top image": "トップ画像",
     "Time band": "時間帯",

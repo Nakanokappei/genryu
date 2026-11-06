@@ -28,6 +28,9 @@ class MakeImage implements ShouldQueue
     /** How many of the latest palettes at the same hour the scene writer must differ from. */
     private const RECENT_PALETTES = 3;
 
+    /** How many refusals of an article's scenes end the automatic attempts. */
+    private const MAX_REFUSALS = 3;
+
     public int $tries = 1;
 
     public int $timeout = 600;
@@ -77,6 +80,16 @@ class MakeImage implements ShouldQueue
             ->latest('id')->limit(self::RECENT_PALETTES)->pluck('palette')->map(fn ($palette): string => (string) $palette)->all());
     }
 
+    /**
+     * The scenes of this article the image model's safety system refused, oldest first.
+     *
+     * @return list<string>
+     */
+    private static function refusedScenes(Article $article): array
+    {
+        return array_values($article->images()->where('status', 'refused')->whereNotNull('scene')->oldest('id')->pluck('scene')->map(fn ($scene): string => (string) $scene)->all());
+    }
+
     public function handle(ProposeScene $propose, DrawImage $draw): void
     {
         $image = $this->image;
@@ -91,7 +104,7 @@ class MakeImage implements ShouldQueue
             $policy = Prompt::textOf($image->prompt, 'image');
 
             $style = ImageStyle::bands()[$image->band]['style'] ?? '';
-            $scene = $propose($policy, (string) $image->scene_model, $article, (array) $article->material?->parts, $style, self::recentPalettes($image));
+            $scene = $propose($policy, (string) $image->scene_model, $article, (array) $article->material?->parts, $style, self::recentPalettes($image), self::refusedScenes($article));
             $sceneText = trim((string) ($scene['json']['scene'] ?? ''));
 
             // No scene, no drawing.
@@ -101,6 +114,18 @@ class MakeImage implements ShouldQueue
 
             $palette = trim((string) ($scene['json']['palette'] ?? ''));
             $prompt = DrawImage::prompt($sceneText, $style, $palette);
+
+            // Kept before drawing, so a refused or failed drawing shows what was asked for.
+            $image->update([
+                'scene' => $sceneText,
+                'palette' => $palette !== '' ? $palette : null,
+                'image_prompt' => $prompt,
+                'input_tokens' => $scene['usage']['input_tokens'],
+                'output_tokens' => $scene['usage']['output_tokens'],
+                'latency_ms' => $scene['usage']['latency_ms'],
+                'estimated_total_cost' => Usage::estimatedCost((string) $image->scene_model, $scene['usage'])['estimated_total_cost'],
+            ]);
+
             $drawn = $draw((string) $image->image_model, $prompt);
             $path = "images/{$article->id}/{$image->id}.jpg";
             Storage::disk('local')->put($path, $drawn['bytes']);
@@ -108,12 +133,7 @@ class MakeImage implements ShouldQueue
             $image->update([
                 'status' => 'made',
                 'status_message' => __('Drawn by :model.', ['model' => $image->image_model]),
-                'scene' => $sceneText,
-                'palette' => $palette !== '' ? $palette : null,
-                'image_prompt' => $prompt,
                 'path' => $path,
-                'input_tokens' => $scene['usage']['input_tokens'],
-                'output_tokens' => $scene['usage']['output_tokens'],
                 'image_input_tokens' => $drawn['usage']['input_tokens'],
                 'image_output_tokens' => $drawn['usage']['output_tokens'],
                 'latency_ms' => $scene['usage']['latency_ms'] + $drawn['usage']['latency_ms'],
@@ -123,6 +143,17 @@ class MakeImage implements ShouldQueue
             // The image and the time of day it was made for.
             $article->update(['image_path' => $path, 'image_time' => $image->time]);
         } catch (Throwable $exception) {
+            // Refused by the safety system: write another scene, up to the limit.
+            if (DrawImage::isRefusal($exception)) {
+                $image->update(['status' => 'refused', 'status_message' => __('The safety system of the image model refused this scene.')]);
+
+                if ($article->images()->where('status', 'refused')->count() < self::MAX_REFUSALS) {
+                    self::queueFor($article);
+                }
+
+                return;
+            }
+
             $image->update(['status' => 'failed', 'status_message' => ErrorMessage::of($exception)]);
         }
     }

@@ -3,7 +3,9 @@
 namespace App\Actions;
 
 use App\OpenAi\Client;
+use Illuminate\Http\Client\RequestException;
 use RuntimeException;
+use Throwable;
 
 /**
  * Draws a トップ画像 (UI "Top image") with the Images API from the scene,
@@ -23,6 +25,14 @@ class DrawImage
         $palette = trim((string) $palette);
 
         return trim($scene)."\n\nStyle: ".trim($style).($palette !== '' ? "\n\nPalette of this picture: ".rtrim($palette, '.').'.' : '')."\n\n".self::NEVER;
+    }
+
+    /** Whether an error is the image model's safety system refusing the prompt. */
+    public static function isRefusal(Throwable $exception): bool
+    {
+        return $exception instanceof RequestException
+            && $exception->response->status() === 400
+            && ($exception->response->json('error.code') === 'moderation_blocked' || str_contains((string) $exception->response->json('error.message'), 'safety system'));
     }
 
     /**

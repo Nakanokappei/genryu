@@ -377,7 +377,13 @@ a Media Management System; the name itself stays Genryu.
   candidates, the scene writer picks four colours unlike the band's last
   three pictures (`article_images.palette`), and `DrawImage::prompt`
   states them. The image URL carries the drawing (`?v=`) so a redrawn
-  image is not taken from a browser's cache. One
+  image is not taken from a browser's cache. **A scene the image model's
+  safety system refuses is written again** (2026-11-06, found on two
+  articles about elections): the drawing is kept as `refused` (拒否) with
+  its scene, and another is queued with the refused scenes in hand
+  (`ProposeScene::AFTER_REFUSAL`), up to `MakeImage::MAX_REFUSALS` (3) for
+  an article; the 05:00 run or 作り直す may still try once more each. An
+  article goes out at its time with or without an image. One
   image serves every language, which go out at the same local time; the
   article keeps the time it was made for (`image_time`), so a slot moved
   to another hour is 画像作成中 again. The source's figures are not given
