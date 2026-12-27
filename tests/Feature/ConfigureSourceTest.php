@@ -143,7 +143,7 @@ it('asks the agent for HTML list settings when there is no feed, verifies them, 
     $source = configure(Source::factory()->create(['url' => 'https://www.example.org/list']));
 
     expect($source->status)->toBe('configured')
-        ->and($source->html_list_settings)->toEqual(['item' => 'table.table1 tr', 'title' => 'td a', 'date' => 'time', 'next' => '', 'max_pages' => 3])
+        ->and($source->html_list_settings)->toEqual(['item' => 'table.table1 tr', 'title' => 'td a', 'link' => '', 'date' => 'time', 'next' => '', 'max_pages' => 3])
         ->and($source->status_message)->toContain('3 件')
         ->and(Document::query()->count())->toBe(3);
     // The agent receives the page, without scripts, and must answer JSON.

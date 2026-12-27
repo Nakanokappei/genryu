@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
  */
 class HtmlList
 {
-    /** Keys of the HTML list settings: selectors for item, title, date and next page, and the page limit. */
-    public const SETTING_KEYS = ['item', 'title', 'date', 'next', 'max_pages'];
+    /** Keys of the HTML list settings: selectors for item, title, link (only when apart from the title), date and next page, and the page limit. */
+    public const SETTING_KEYS = ['item', 'title', 'link', 'date', 'next', 'max_pages'];
 
     /** Parse an HTML page. */
     public static function document(string $body): HTMLDocument
@@ -44,8 +44,9 @@ class HtmlList
         // Each item's title, link and date.
         foreach ($document->querySelectorAll((string) $config['item']) as $item) {
             $titleNode = ($config['title'] ?? '') !== '' ? $item->querySelector((string) $config['title']) : $item;
-            // The title element may be, hold or sit inside the link.
-            $link = $titleNode instanceof Element ? self::anchorOf($titleNode) : null;
+            $linkNode = ($config['link'] ?? '') !== '' ? $item->querySelector((string) $config['link']) : null;
+            // The configured link, else the title element may be, hold or sit inside it.
+            $link = $linkNode ?? ($titleNode instanceof Element ? self::anchorOf($titleNode) : null);
             $href = $link instanceof Element ? trim((string) $link->getAttribute('href')) : '';
             $title = $titleNode instanceof Element ? Str::squish($titleNode->textContent) : '';
 

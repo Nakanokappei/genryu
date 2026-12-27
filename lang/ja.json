@@ -44,6 +44,7 @@
     "Item": "行（項目）",
     "Title link": "件名リンク",
     "Date": "日付",
+    "Link (if not in the title)": "リンク（タイトルにない場合）",
     "Next page link": "次ページのリンク",
     "Max pages": "最大ページ数",
     ":added added, :existing already listed (:pages pages)": ":added 件追加、:existing 件は登録済み（:pages ページ）",

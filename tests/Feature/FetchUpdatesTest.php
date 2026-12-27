@@ -2,6 +2,7 @@
 
 use App\Actions\FetchUpdates;
 use App\Crawl\Crawler;
+use App\Crawl\HtmlList;
 use App\Jobs\ApplySemanticFilter;
 use App\Jobs\FetchDocument;
 use App\Models\Document;
@@ -139,6 +140,17 @@ it('resolves query-only and relative next links against the page', function () {
         ->and(Document::query()->orderBy('id')->pluck('url')->all())->toBe(['https://www.example.org/fr/presse/a', 'https://www.example.org/fr/presse/b']);
 });
 
+// CNRS since 2026-11: the title is a bare heading, the item's first link is a theme and "Lire l'article" holds the URL.
+it('takes the URL from the link setting when the title is not in a link', function () {
+    $item = '<div class="row"><time datetime="2026-12-21T10:00:00Z">21.12.2026</time><a href="/fr/newsroom?theme=352">Environnement</a>'
+        .'<h2>Les bulles d&#039;air</h2><a href="/fr/presse/bulles" class="article__link">Lire l\'article</a></div>';
+    $settings = ['item' => 'div.row', 'title' => 'h2', 'link' => 'a.article__link', 'date' => 'time'];
+
+    expect(HtmlList::preview($item, $settings, 'https://www.example.org/fr/newsroom'))
+        ->toBe([['title' => "Les bulles d'air", 'url' => 'https://www.example.org/fr/presse/bulles', 'published_at' => '2026-12-21T10:00:00+00:00']])
+        ->and(HtmlList::preview($item, [...$settings, 'link' => ''], 'https://www.example.org/fr/newsroom'))->toBe([]);
+});
+
 it('stops paging at the first page with nothing new', function () {
     Http::fake([
         'www.example.org/list?p=2' => Http::response(listPage(2, 2, [['/news/2.html', 'Second', '2026-09-01', '']]), 200, ['Content-Type' => 'text/html']),
@@ -211,9 +223,9 @@ it('saves the HTML list settings from the source detail screen', function () {
     $source = Source::factory()->create();
 
     Livewire::test('pages::editorial.sources.show', ['source' => $source])
-        ->set('list.item', 'table.table1 tr')->set('list.title', 'td a')->set('list.date', 'time')->set('list.next', 'a[title="next page"]')->set('list.max_pages', '4')
+        ->set('list.item', 'table.table1 tr')->set('list.title', 'td a')->set('list.link', 'a.more')->set('list.date', 'time')->set('list.next', 'a[title="next page"]')->set('list.max_pages', '4')
         ->call('saveList')->assertHasNoErrors();
-    expect($source->refresh()->html_list_settings)->toEqual(['item' => 'table.table1 tr', 'title' => 'td a', 'date' => 'time', 'next' => 'a[title="next page"]', 'max_pages' => 4]);
+    expect($source->refresh()->html_list_settings)->toEqual(['item' => 'table.table1 tr', 'title' => 'td a', 'link' => 'a.more', 'date' => 'time', 'next' => 'a[title="next page"]', 'max_pages' => 4]);
 
     // Clearing the item selector goes back to reading a feed.
     Livewire::test('pages::editorial.sources.show', ['source' => $source])

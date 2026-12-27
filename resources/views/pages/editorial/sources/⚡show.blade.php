@@ -70,7 +70,7 @@ new #[Title('情報源')] class extends Component {
     /** @return array<string, string> the empty HTML list form */
     private static function blankList(): array
     {
-        return ['item' => '', 'title' => '', 'date' => '', 'next' => '', 'max_pages' => (string) ConfigureSource::DEFAULT_MAX_PAGES];
+        return ['item' => '', 'title' => '', 'link' => '', 'date' => '', 'next' => '', 'max_pages' => (string) ConfigureSource::DEFAULT_MAX_PAGES];
     }
 
     /** @return array<string, string> the empty JSON list form */
@@ -200,6 +200,7 @@ new #[Title('情報源')] class extends Component {
         $validated = $this->validate([
             'list.item' => ['nullable', 'string', 'max:255'],
             'list.title' => ['nullable', 'string', 'max:255'],
+            'list.link' => ['nullable', 'string', 'max:255'],
             'list.date' => ['nullable', 'string', 'max:255'],
             'list.next' => ['nullable', 'string', 'max:255'],
             'list.max_pages' => ['required', 'integer', 'min:1', 'max:100'],
@@ -370,9 +371,10 @@ new #[Title('情報源')] class extends Component {
         @elseif ($method === 'html')
             <form wire:submit="saveList" class="space-y-3">
                 <flux:text>{{ __('CSS selectors. Left empty, the agent proposes them when the source is configured again. The next page is read only while the page just read had something new.') }}</flux:text>
-                <div class="grid gap-3 md:grid-cols-5">
+                <div class="grid gap-3 md:grid-cols-6">
                     <flux:input wire:model="list.item" :label="__('Item')" placeholder="table.table1 tr" />
                     <flux:input wire:model="list.title" :label="__('Title link')" placeholder="td a" />
+                    <flux:input wire:model="list.link" :label="__('Link (if not in the title)')" placeholder="a.article__link" />
                     <flux:input wire:model="list.date" :label="__('Date')" placeholder="time" />
                     <flux:input wire:model="list.next" :label="__('Next page link')" placeholder='a[title="next page"]' />
                     <flux:input wire:model="list.max_pages" :label="__('Max pages')" type="number" min="1" max="100" />

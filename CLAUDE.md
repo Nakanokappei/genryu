@@ -831,7 +831,10 @@ came with the scaffold; leave them as they are.
 
 Reasons taken out of the code comments (2026-09-25), by where they apply:
 
-- **Sources.** `ConfigureSource::verify` tries generic selectors
+- **Sources.** The HTML list's `link` setting (リンク) is for a title that is
+  not in a link (CNRS since 2026-11: a bare heading, theme links, then
+  "Lire l'article"); empty, the link is the one in or around the title.
+  `ConfigureSource::verify` tries generic selectors
   (`h1, h2, h3, h4`, then `a[href]`; dates `time`, then none) when the
   agent's title selector finds nothing: it gets the item right and the
   title wrong (CNRS: an anchor wrapping a heading proposed as a heading
