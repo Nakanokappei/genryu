@@ -331,6 +331,8 @@
     "Images": "画像",
     "making": "作成中",
     "refused": "拒否",
+    "The API is out of order; trying again in :minutes minutes: :error": "API が不調のため、:minutes 分後に同じ場面でもう一度試します: :error",
+    "The API was still out of order after :count tries: :error": "API の不調が続き、:count 回試しても描けませんでした: :error",
     "The safety system of the image model refused this scene.": "画像モデルの安全システムがこの場面を拒否しました。",
     "made": "作成済み",
     "Top image": "トップ画像",

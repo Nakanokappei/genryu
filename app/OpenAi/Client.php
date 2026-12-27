@@ -2,10 +2,13 @@
 
 namespace App\OpenAi;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 /** The one way out to the OpenAI API. */
 class Client
@@ -37,6 +40,23 @@ class Client
         self::countTokens($path, $response);
 
         return $response;
+    }
+
+    /**
+     * Whether an error is the API being out of order for a while (no answer,
+     * overloaded, rate limited, a server error), so the same call may work later.
+     */
+    public static function isOutage(Throwable $exception): bool
+    {
+        // No connection, or no answer in time.
+        if ($exception instanceof ConnectionException) {
+            return true;
+        }
+
+        // An empty account is also a 429, but waiting does not fill it.
+        return $exception instanceof RequestException
+            && ($exception->response->status() === 408 || $exception->response->status() >= 500
+                || ($exception->response->status() === 429 && $exception->response->json('error.code') !== 'insufficient_quota'));
     }
 
     /** The tokens the generating calls have used today (Japan time), counted by every worker alike. */

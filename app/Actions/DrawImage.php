@@ -32,7 +32,7 @@ class DrawImage
     {
         return $exception instanceof RequestException
             && $exception->response->status() === 400
-            && ($exception->response->json('error.code') === 'moderation_blocked' || str_contains((string) $exception->response->json('error.message'), 'safety system'));
+            && (in_array($exception->response->json('error.code'), ['moderation_blocked', 'content_policy_violation'], true) || str_contains((string) $exception->response->json('error.message'), 'safety system'));
     }
 
     /**

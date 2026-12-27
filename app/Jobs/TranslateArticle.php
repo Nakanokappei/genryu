@@ -24,7 +24,8 @@ class TranslateArticle implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 300;
+    /** Longer than the call to OpenAI may take (300), so its timeout is caught in handle(). */
+    public int $timeout = 360;
 
     public function __construct(public Article $article) {}
 
@@ -86,6 +87,15 @@ class TranslateArticle implements ShouldQueue
             ]);
         } catch (Throwable $exception) {
             $translation->update(['status' => 'failed', 'status_message' => ErrorMessage::of($exception)]);
+        }
+    }
+
+    /** The worker ended the job (out of time, or killed): the translation must not stay 生成中 for ever. */
+    public function failed(?Throwable $exception): void
+    {
+        // Already settled by handle().
+        if ($this->article->refresh()->status === 'generating') {
+            $this->article->update(['status' => 'failed', 'status_message' => $exception === null ? null : ErrorMessage::of($exception)]);
         }
     }
 }

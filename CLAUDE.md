@@ -382,7 +382,12 @@ a Media Management System; the name itself stays Genryu.
   articles about elections): the drawing is kept as `refused` (拒否) with
   its scene, and another is queued with the refused scenes in hand
   (`ProposeScene::AFTER_REFUSAL`), up to `MakeImage::MAX_REFUSALS` (3) for
-  an article; the 05:00 run or 作り直す may still try once more each. An
+  an article; the 05:00 run or 作り直す may still try once more each. **An
+  outage of the API is waited out instead** (2026-12-27,
+  `Client::isOutage`: no answer, 408, 429, 5xx, or the worker ending the
+  job): the same drawing with its scene is tried again after
+  `MakeImage::OUTAGE_WAITS_MINUTES` (1, 5, 15, 30, 60) and stays 作成中
+  meanwhile; an empty account, a wrong key and other errors fail at once. An
   article goes out at its time with or without an image. One
   image serves every language, which go out at the same local time; the
   article keeps the time it was made for (`image_time`), so a slot moved
@@ -715,7 +720,9 @@ a Media Management System; the name itself stays Genryu.
   posts take five a minute per address and answer an unknown address as
   a known one; a new email address on the profile takes the current
   password. nginx limits requests reaching PHP to 10 a second per
-  address (`deploy/nginx/genryu.conf`).
+  address (`deploy/nginx/genryu.conf`), the media site's top images apart
+  (50 a second, bursts of 200): counted together, a front page of 86
+  images turned its own readers away with 429 (found 2026-12-27).
 
 - **The day runs on its own** (decided 2026-09-25, `routes/console.php`,
   Japan time; production needs `schedule:run` from cron and a queue

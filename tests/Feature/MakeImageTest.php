@@ -162,6 +162,60 @@ it('stops writing scenes after three refusals', function () {
     Queue::assertPushed(MakeImage::class, 3);
 });
 
+// An outage is not the scene's fault: the same scene is drawn later, without a second call to the writer.
+it('waits out an outage of the API and draws the same scene', function (mixed $outage) {
+    fakeDrawings($outage(), Http::response(['data' => [['b64_json' => base64_encode('JPEG')]], 'usage' => ['input_tokens' => 300, 'output_tokens' => 1500]]));
+    $article = scheduledArticle();
+
+    $image = makeImage($article);
+
+    expect($image->status)->toBe('making')->and($image->status_message)->toContain('1 分後');
+    Queue::assertPushed(MakeImage::class, fn (MakeImage $job): bool => $job->outages === 1 && $job->image->is($image) && $job->delay !== null);
+
+    (new MakeImage($image, 1))->handle(app(ProposeScene::class), app(DrawImage::class));
+
+    expect($image->refresh()->status)->toBe('made')
+        ->and($image->estimated_total_cost)->toBeGreaterThan(0.0)
+        ->and($article->images()->count())->toBe(1)
+        ->and($article->refresh()->image_path)->toBe($image->path);
+    Http::assertSentCount(3); // the scene once, the drawing twice
+})->with([
+    'server error' => fn () => fn () => Http::response(['error' => ['message' => 'Server error.']], 503),
+    'rate limit' => fn () => fn () => Http::response(['error' => ['message' => 'Slow down.', 'code' => 'rate_limit_exceeded']], 429),
+    'no answer' => fn () => fn () => Http::failedConnection(),
+]);
+
+it('fails the drawing when the outage outlasts the waits', function () {
+    fakeDrawings(Http::response([], 500));
+    $image = MakeImage::queueFor(scheduledArticle());
+
+    (new MakeImage($image, count(MakeImage::OUTAGE_WAITS_MINUTES)))->handle(app(ProposeScene::class), app(DrawImage::class));
+
+    expect($image->refresh()->status)->toBe('failed')->and($image->status_message)->toContain('6 回');
+    Queue::assertPushed(MakeImage::class, 1);
+});
+
+// An empty account answers 429 too, but waiting does not fill it.
+it('does not wait when the account has no credit left', function () {
+    fakeDrawings(Http::response(['error' => ['message' => 'No quota.', 'code' => 'insufficient_quota']], 429));
+
+    expect(makeImage(scheduledArticle())->status)->toBe('failed');
+    Queue::assertPushed(MakeImage::class, 1);
+});
+
+// A job the worker killed left its drawing 作成中 for ever, and the daily run passes those over.
+it('tries again when the worker ended the job, unless the drawing was settled', function () {
+    $image = MakeImage::queueFor(scheduledArticle());
+
+    (new MakeImage($image))->failed(new RuntimeException('MakeImage has timed out.'));
+    expect($image->refresh()->status)->toBe('making');
+    Queue::assertPushed(MakeImage::class, 2);
+
+    $image->update(['status' => 'made']);
+    (new MakeImage($image))->failed(new RuntimeException('MakeImage has timed out.'));
+    Queue::assertPushed(MakeImage::class, 2);
+});
+
 // Any other error of the image model is a failure: the scene stays on the row, and nothing is queued again.
 it('keeps the scene of a drawing that failed otherwise, without trying again', function () {
     fakeDrawings(Http::response(['error' => ['message' => 'Invalid size.', 'code' => 'invalid_value']], 400));

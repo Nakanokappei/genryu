@@ -393,3 +393,12 @@ it('takes a sources heading with its translation after a slash', function () {
 
     expect(ValidateArticle::shapeProblems($body, ARTICLE_HEADLINE, ARTICLE_URL))->toBe([]);
 });
+
+// Article 907 stayed 生成中 for five weeks after the worker ended its translation at the time limit.
+it('fails a translation whose job the worker ended', function () {
+    $translation = Article::factory()->create(['status' => 'generating']);
+
+    (new TranslateArticle($translation))->failed(new RuntimeException('TranslateArticle has timed out.'));
+
+    expect($translation->refresh()->status)->toBe('failed')->and($translation->status_message)->toContain('timed out');
+});
