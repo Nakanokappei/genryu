@@ -570,6 +570,20 @@ a Media Management System; the name itself stays Genryu.
   (rates computed from the likeness at drawing, before they taught the
   filter), then a daily draw by the scheduler (docs/TODO.md), then the
   same for the screening, the headline scores and the quality check.
+- **セキュリティ監査 (Security audit) is the second screen of 監督**
+  (2026-12-27, `supervision/security-audits`). `security:audit` runs
+  daily at 17:00 Japan time, after Ubuntu's own daily upgrade, and
+  `App\Actions\AuditSecurity` (no model, reads only) records one
+  `security_audits` row: advisories on the PHP packages (`composer
+  audit`) and on the npm lock file (npm's bulk advisory API), waiting OS
+  security updates and any PHP update (packages.sury.org is not covered
+  by unattended-upgrades), a waiting restart, stopped services, the
+  certificate, production settings, new accounts, and the site's headers
+  and private files. It repairs nothing: updating stays a person's
+  decision. A check that could not run is 点検できず and counts as
+  needing attention, and the sidebar shows the count, or `!` when no
+  audit came for 26 hours, so silence is never taken for safety. The
+  server's checks run in production only (本番のみ elsewhere).
 - **プレビュー (Preview) is a sidebar group, and its メディアサイト is the
   media as a reader sees it** (2026-09-25): Technology Watch at `/media`
   (Japanese) and `/media/{language}`, one page per article at
@@ -754,6 +768,13 @@ coming from the Mac arrive with directories mode 700: run
 tarball also resets `bootstrap/cache` to 755, so www-data cannot write
 the caches and `optimize` fails (2026-10-01): run `chmod 2775
 bootstrap/cache` after unpacking, before `optimize`.
+
+`vite` is an alias of `@voidzero-dev/vite-plus-core` in `package.json`
+(twice: the dependency and the override) and must name the version the
+installed `vite-plus` asks for; raise the two together. Do not probe
+production for `/.env` or `/.git` from outside: two such requests get the
+address banned for a day by fail2ban. SSH does not work through a VPN,
+whose address is outside the home range.
 
 ## TODO
 

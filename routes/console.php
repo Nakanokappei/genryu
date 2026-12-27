@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\AuditSecurity;
 use App\Actions\GenerateDailyArticles;
 use App\Actions\ScheduleArticles;
 use App\Http\Controllers\MediaController;
@@ -69,6 +70,13 @@ Schedule::command('articles:publish')->everyMinute();
 Schedule::command('updates:fetch')->dailyAt('01:00')->timezone((string) config('app.display_timezone'));
 Schedule::command('articles:generate')->dailyAt('03:00')->timezone((string) config('app.display_timezone'));
 Schedule::command('articles:schedule')->dailyAt('05:00')->timezone((string) config('app.display_timezone'));
+
+// セキュリティ監査, after Ubuntu's own daily upgrade (06:00 to 07:00 UTC), so only what it left is reported.
+Artisan::command('security:audit', function (AuditSecurity $audit) {
+    $this->info($audit(app()->isProduction())->attention_count.' checks need attention.');
+})->purpose('Check the packages, the server and the site, and record the result');
+
+Schedule::command('security:audit')->dailyAt('17:00')->timezone((string) config('app.display_timezone'));
 
 // Copies the prompts (policy layers, image styles, language prompts) between the database and prompts/, one Markdown file each.
 Artisan::command('prompts:export {--path=prompts}', function () {

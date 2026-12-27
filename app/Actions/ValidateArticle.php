@@ -99,10 +99,10 @@ class ValidateArticle
                 $headings[] = trim($match[2]);
                 $paragraphs[] = 0;
                 $underLast = '';
-            } elseif ($headings === []) {
+            } elseif (($section = array_key_last($paragraphs)) === null) {
                 $opening++;
             } else {
-                $paragraphs[array_key_last($paragraphs)]++;
+                $paragraphs[$section]++;
                 $underLast .= $line."\n";
             }
         }

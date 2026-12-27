@@ -62,6 +62,9 @@
                     <flux:sidebar.item icon="clipboard-document-check" :href="route('supervision.spot-checks.index')" :current="request()->routeIs('supervision.spot-checks.*')" wire:navigate>
                         {{ __('Spot check') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="shield-check" :href="route('supervision.security-audits.index')" :current="request()->routeIs('supervision.security-audits.*')" :badge="\App\Models\SecurityAudit::badge()" badge:color="red" wire:navigate>
+                        {{ __('Security audit') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
 
                 {{-- What the stages decide by (docs/HANDOVER.md §1), one layer per stage. --}}

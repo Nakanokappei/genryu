@@ -63,6 +63,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // 監督 (Supervision): a person looking over the stages after the fact.
     Route::prefix('supervision')->name('supervision.')->group(function () {
         Route::livewire('spot-checks', 'pages::supervision.spot-checks.index')->name('spot-checks.index');
+        Route::livewire('security-audits', 'pages::supervision.security-audits.index')->name('security-audits.index');
     });
 });
 

@@ -15,6 +15,7 @@ return [
 
     'robots_exempt_hosts' => [
         'api.openai.com',
+        'registry.npmjs.org',
     ],
 
 ];
