@@ -722,7 +722,10 @@ a Media Management System; the name itself stays Genryu.
   password. nginx limits requests reaching PHP to 10 a second per
   address (`deploy/nginx/genryu.conf`), the media site's top images apart
   (50 a second, bursts of 200): counted together, a front page of 86
-  images turned its own readers away with 429 (found 2026-12-27).
+  images turned its own readers away with 429 (found 2026-12-27). After
+  changing what a `limit_req_zone` counts by, restart nginx: a reload
+  keeps the old config and says so only in its error log, and `nginx -t`
+  passes.
 
 - **The day runs on its own** (decided 2026-09-25, `routes/console.php`,
   Japan time; production needs `schedule:run` from cron and a queue
