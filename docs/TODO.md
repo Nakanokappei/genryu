@@ -4,6 +4,24 @@ Things decided but not built yet, with the condition they wait for. The
 principle behind the human-facing ones: human on the loop, not in the
 loop — nothing waits for a person, a person looks after the fact.
 
+## Waiting for a decision
+
+- **Headlines overclaim since hedges were banned** (found 2026-09-26,
+  noted 2026-12-30). The headline layer and `ScoreHeadline` (the must
+  `unhedged`, counted by `App\Support\Hedges`) forbid may / might /
+  可能性 and the like. Rewriting five articles locally to compare, all
+  five headlines had passed before and four of the five failed after
+  (three attempts each), mostly on `faithful`: a result from a test
+  furnace was stated as done in industry, one in human cells as done in
+  plants. The leads, changed at the same time, improved. The proposal:
+  keep the check in code, and change the examples in the headline prompt
+  (they overclaim themselves) so that a headline narrows its claim to
+  what the material vouches for and then states it flatly, naming the
+  scope (in a test furnace, in human cells) when it needs one. Then
+  rewrite the same five (documents 4, 11, 21, 107, 117) locally and
+  compare. First check whether the headline prompt in production has
+  changed since 2026-09-26, and how often its headlines fail `faithful`.
+
 ## After the production deployment
 
 - **A daily mail that asks for a human look** (decided 2026-09-22). The
