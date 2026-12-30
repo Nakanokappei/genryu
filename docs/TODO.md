@@ -67,3 +67,26 @@ loop — nothing waits for a person, a person looks after the fact.
   drawn more than 30 days ago, but nothing runs the scheduler locally.
   In production, run `php artisan schedule:run` every minute (cron or the
   platform's scheduler). Until then it can be run by hand.
+
+## Waiting for a decision
+
+Found on 2026-09-27 while the first benchmarks (ベンチマーク) were read;
+the proposals below are not decided.
+
+- **One odd page rewrites a source's document settings.** When the saved
+  settings (文書の設定) find no body on a page, `FetchDocument::markdown`
+  has the agent propose new ones and saves them to the source, so every
+  later document is read with settings made for that page. IEEE
+  Spectrum's feed carries sponsored pages on other sites, and one of them
+  replaced the settings its articles need. It can happen to any source,
+  not only a benchmark. Proposal: when a source already has settings,
+  fail that document and leave the settings alone. To weigh: a site that
+  is redesigned would then need a person to set them again, which the
+  proposal on a miss was there to avoid.
+- **Links to other sites in a benchmark's list.** The sponsored pages
+  above (three Wiley papers and a webinar) are embedded as if they were
+  IEEE Spectrum's articles, and nothing in their titles lets the title
+  filter catch them. Proposal: do not fetch a benchmark's document whose
+  host is not the benchmark's own. Check first what the links to other
+  hosts are on TechNews (14) and Ny Teknik (3): a subdomain of the same
+  site should still be read.
