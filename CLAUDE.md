@@ -880,3 +880,8 @@ Reasons taken out of the code comments (2026-09-25), by where they apply:
 - **Pest prints nothing and exits 1** when a PHP fatal error happens while
   loading a class. Run `php -d error_log=/tmp/php-err.log vendor/bin/pest
   <file>` and read the log, or `php -l` the suspect file.
+- **Laravel 13.50.0 breaks the Flux screens with Blaze 1.0.21** (its
+  latest, 2026-12-30): every page fails with "Call to undefined function
+  _…" from a compiled view. The lock file stays on 13.49.0; update with
+  `composer update --with laravel/framework:13.49.0 …` until the suite
+  passes on a newer pair.
